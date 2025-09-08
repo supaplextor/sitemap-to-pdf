@@ -7,7 +7,9 @@ use XML::Simple;
 use HTML::HTMLDoc;
 
 # Step 1: Fetch and parse the sitemap.xml
-my $sitemap_url = "https://mohaveoutlet.store/w/"; #"https://example.com/sitemap.xml";
+my $sitemap_url = "https://mohaveoutlet.store/w/sitemap.xml"; #"https://example.com/sitemap.xml";
+$sitemap_url = "https://mohaveoutlet.store/w/product-sitemap.xml";
+
 my $sitemap_content = get($sitemap_url);
 my $sitemap = XMLin($sitemap_content);
 
@@ -20,7 +22,8 @@ foreach my $url (@urls) {
     my $pdf = HTML::HTMLDoc->new();
     $pdf->set_html_content($html_content);
     my $filename = (split '/', $url)[-1] . ".pdf";
-    $pdf->output_file($filename);
+    warn "Saving to $filename";
+    $pdf->to_file($filename);
     print "Saved $filename\n";
 }
 
