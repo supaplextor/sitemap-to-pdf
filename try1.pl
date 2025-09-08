@@ -1,0 +1,26 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+use LWP::Simple;
+use XML::Simple;
+use HTML::HTMLDoc;
+
+# Step 1: Fetch and parse the sitemap.xml
+my $sitemap_url = "https://mohaveoutlet.store/w/"; #"https://example.com/sitemap.xml";
+my $sitemap_content = get($sitemap_url);
+my $sitemap = XMLin($sitemap_content);
+
+# Step 2: Extract URLs from the sitemap
+my @urls = map { $_->{loc} } @{$sitemap->{url}};
+
+# Step 3: Crawl each URL and convert to PDF
+foreach my $url (@urls) {
+    my $html_content = get($url);
+    my $pdf = HTML::HTMLDoc->new();
+    $pdf->set_html_content($html_content);
+    my $filename = (split '/', $url)[-1] . ".pdf";
+    $pdf->output_file($filename);
+    print "Saved $filename\n";
+}
+
