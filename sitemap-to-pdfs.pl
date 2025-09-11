@@ -5,8 +5,8 @@ use warnings;
 use LWP::Simple;
 use XML::Simple;
 use HTML::HTMLDoc;
-#use HTML::HTMLDoc::PDF;
 
+my @files;
 my $filename;
 
 # Step 1: Fetch and parse the sitemap.xml
@@ -28,7 +28,10 @@ foreach my $url (@urls) {
 	$htmldoc->set_html_content($html_content);
 	my $pdf = $htmldoc->generate_pdf();
 	my $filename = (split '/', $url)[-1] . ".pdf";
+	push(@files,$filename);
 	warn "Saving to $filename";
 	$pdf->to_file($filename);
 	print "Saved $filename\n";
 }
+
+# TODO: call gs with file list. Compile them all into one master pdf.
