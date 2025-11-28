@@ -4,8 +4,10 @@ use strict;
 use warnings;
 use LWP::Simple;
 use XML::Simple;
-use HTML::HTMLDoc;
-
+use Log::Log4perl qw(:easy);
+use WWW::Mechanize::Chrome;
+Log::Log4perl->easy_init($ERROR);  # Set priority of root logger to ERROR
+my $mech = WWW::Mechanize::Chrome->new();
 my @files;
 my $filename;
 
@@ -21,17 +23,18 @@ my @urls = map { $_->{loc} } @{$sitemap->{url}};
 
 # Step 3: Crawl each URL and convert to PDF
 foreach my $url (@urls) {
-	warn "Fetching $url";
-	my $html_content = get($url);
-	my $htmldoc = new HTML::HTMLDoc();
-	# generate from a string of HTML:
-	$htmldoc->set_html_content($html_content);
-	my $pdf = $htmldoc->generate_pdf();
-	my $filename = (split '/', $url)[-1] . ".pdf";
-	push(@files,$filename);
-	warn "Saving to $filename";
-	$pdf->to_file($filename);
-	print "Saved $filename\n";
+	$mech->get($url);
+	my $png = $mech->content_as_png();
+	my $filename = (split '/', $url)[-1] . ".png";
+	open my $fh, '>', $filename or die "Could not open file '$filename' $!";
+	binmode $fh;
+	print $fh $png;
+	close $fh;
+	push @files, $filename;
 }
-
-# TODO: call gs with file list. Compile them all into one master pdf.
+my $ec = qqx(convert @files output.pdf);
+if ($ec) {
+	ERROR("Error during PDF conversion: $ec");
+} else {
+	print "PDF created successfully: output.pdf\n";
+}
